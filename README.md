@@ -8,6 +8,7 @@ MyInventory fue construido siguiendo una arquitectura empresarial, aplicando bue
 
 ## Tabla de contenidos
 
+- Inicio rápido
 - Objetivo del proyecto
 - Características principales
 - Stack tecnológico
@@ -23,6 +24,17 @@ MyInventory fue construido siguiendo una arquitectura empresarial, aplicando bue
 - Estado del proyecto
 - Roadmap
 - Autor
+
+---
+
+# Inicio rápido
+
+Solo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto. No hace falta instalar Java, Node ni MySQL.
+
+- **Windows:** doble clic en `iniciar.bat`
+- **Linux / macOS:** `./iniciar.sh`
+
+La aplicación queda en http://localhost:5173. El script genera las contraseñas en `.env` y muestra la del administrador. Para apagarla: `detener.bat` o `docker compose down` (los datos se conservan).
 
 ---
 
@@ -79,6 +91,7 @@ El sistema está pensado para pequeñas y medianas empresas que necesitan contro
 - Jakarta Validation
 - JUnit 5
 - Testcontainers
+- Docker y Docker Compose
 
 ## Frontend
 
@@ -226,6 +239,14 @@ No puede administrar:
 
 # Reglas de negocio
 
+## Concurrencia
+
+El stock usa bloqueo optimista (`@Version`): si dos personas modifican el mismo producto a la vez, la segunda recibe un error `409` y debe reintentar.
+
+## Sesiones
+
+El usuario se vuelve a cargar en cada petición, así que desactivarlo o cambiarle el rol tiene efecto de inmediato.
+
 ## Soft Delete
 
 Las entidades principales nunca se eliminan físicamente.
@@ -334,6 +355,11 @@ JPA_SHOW_SQL=true
 JPA_FORMAT_SQL=true
 
 FLYWAY_ENABLED=true
+
+# Cuentas iniciales (mínimo 8 caracteres). Sin valor, no se crean.
+ADMIN_PASSWORD=
+SUPERVISOR_PASSWORD=
+EMPLOYEE_PASSWORD=
 ```
 
 ## Frontend
@@ -359,6 +385,8 @@ myinventory-frontend/.env.example
 ---
 
 # Cómo ejecutar el proyecto
+
+Lo más simple es el [inicio rápido](#inicio-rápido). Para desarrollar sin Docker, define además `DB_PASSWORD` y `ADMIN_PASSWORD` como variables de entorno.
 
 ## Backend
 
@@ -410,7 +438,6 @@ Incluye pruebas de:
 
 - Dashboard
 - Usuarios
-- Productos
 - Movimientos
 - Permisos
 - Contexto de Spring
@@ -421,7 +448,7 @@ Incluye pruebas de:
 
 El proyecto utiliza GitHub Actions.
 
-En cada Push se ejecutan automáticamente:
+En cada push a `main` y en cada pull request se ejecutan automáticamente:
 
 ## Backend
 
@@ -470,11 +497,9 @@ Incluye:
 
 ## v1.2
 
-- Docker Compose.
 - SKU para productos.
 - Stock mínimo configurable.
 - Reportes avanzados.
-- Mejoras de concurrencia.
 
 ---
 
