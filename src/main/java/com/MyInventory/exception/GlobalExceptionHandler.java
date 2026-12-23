@@ -2,6 +2,13 @@ package com.myinventory.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
@@ -16,6 +23,9 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(BusinessException.class)
     public ProblemDetail handleBusinessException(
@@ -170,36 +180,67 @@ public class GlobalExceptionHandler {
         return problemDetail;
     }
 
-    @ExceptionHandler(RuntimeException.class)
-    public ProblemDetail handleRuntimeException(
-            RuntimeException exception,
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ProblemDetail handleConcurrentModification(
+            OptimisticLockingFailureException exception,
+            HttpServletRequest request
+    ) {
+
+        return problem(
+                HttpStatus.CONFLICT,
+                ErrorCode.CONCURRENT_MODIFICATION,
+                "Otro usuario modificó este registro. Intenta de nuevo",
+                request
+        );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ProblemDetail handleDataIntegrity(
+            DataIntegrityViolationException exception,
+            HttpServletRequest request
+    ) {
+
+        log.warn("Violación de integridad en {}", request.getRequestURI(), exception);
+
+        return problem(
+                HttpStatus.CONFLICT,
+                ErrorCode.BUSINESS_RULE_VIOLATION,
+                "Los datos entran en conflicto con un registro existente",
+                request
+        );
+    }
+
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class
+    })
+    public ProblemDetail handleMalformedRequest(
+            Exception exception,
+            HttpServletRequest request
+    ) {
+
+        return problem(
+                HttpStatus.BAD_REQUEST,
+                ErrorCode.VALIDATION_ERROR,
+                "La solicitud tiene un formato inválido",
+                request
+        );
+    }
+
+    private ProblemDetail problem(
+            HttpStatus status,
+            ErrorCode code,
+            String detail,
             HttpServletRequest request
     ) {
 
         ProblemDetail problemDetail =
-                ProblemDetail.forStatusAndDetail(
-                        HttpStatus.BAD_REQUEST,
-                        exception.getMessage()
-                );
+                ProblemDetail.forStatusAndDetail(status, detail);
 
-        problemDetail.setTitle(
-                "Error de negocio"
-        );
-
-        problemDetail.setProperty(
-                "code",
-                ErrorCode.BUSINESS_RULE_VIOLATION.name()
-        );
-
-        problemDetail.setProperty(
-                "path",
-                request.getRequestURI()
-        );
-
-        problemDetail.setProperty(
-                "timestamp",
-                Instant.now().toString()
-        );
+        problemDetail.setTitle(getTitle(code));
+        problemDetail.setProperty("code", code.name());
+        problemDetail.setProperty("path", request.getRequestURI());
+        problemDetail.setProperty("timestamp", Instant.now().toString());
 
         return problemDetail;
     }
@@ -209,6 +250,8 @@ public class GlobalExceptionHandler {
             Exception exception,
             HttpServletRequest request
     ) {
+
+        log.error("Error no controlado en {}", request.getRequestURI(), exception);
 
         ProblemDetail problemDetail =
                 ProblemDetail.forStatusAndDetail(
@@ -256,6 +299,9 @@ public class GlobalExceptionHandler {
 
             case BUSINESS_RULE_VIOLATION ->
                     "Regla de negocio incumplida";
+
+            case CONCURRENT_MODIFICATION ->
+                    "Conflicto de concurrencia";
 
             case VALIDATION_ERROR ->
                     "Error de validación";

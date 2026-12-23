@@ -12,6 +12,7 @@ public class CreateProductRequest {
     @NotBlank(
             message = "El nombre es obligatorio"
     )
+    @Size(max = 255, message = "El nombre no puede superar los 255 caracteres")
     private String name;
 
     @Size(
