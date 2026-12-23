@@ -18,6 +18,11 @@ public class Product extends BaseEntity {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Control de concurrencia: evita que dos movimientos simultáneos
+    // se sobrescriban el stock.
+    @Version
+    private Long version;
+
     @Column(
             nullable = false
     )

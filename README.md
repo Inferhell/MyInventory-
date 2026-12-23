@@ -26,6 +26,17 @@ MyInventory fue construido siguiendo una arquitectura empresarial, aplicando bue
 
 ---
 
+# Inicio rápido
+
+Solo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto. No hace falta instalar Java, Node ni MySQL.
+
+- **Windows:** doble clic en `iniciar.bat`
+- **Linux / macOS:** `./iniciar.sh`
+
+La aplicación queda en http://localhost:5173. El script genera las contraseñas en `.env` y muestra la del administrador. Para apagarla: `detener.bat` o `docker compose down` (los datos se conservan).
+
+---
+
 # Objetivo del proyecto
 
 MyInventory permite administrar:
@@ -360,6 +371,8 @@ myinventory-frontend/.env.example
 
 # Cómo ejecutar el proyecto
 
+Lo más simple es el [inicio rápido](#inicio-rápido). Para desarrollar sin Docker, define además `DB_PASSWORD` y `ADMIN_PASSWORD` como variables de entorno.
+
 ## Backend
 
 ```bash
@@ -410,7 +423,6 @@ Incluye pruebas de:
 
 - Dashboard
 - Usuarios
-- Productos
 - Movimientos
 - Permisos
 - Contexto de Spring
@@ -470,11 +482,9 @@ Incluye:
 
 ## v1.2
 
-- Docker Compose.
 - SKU para productos.
 - Stock mínimo configurable.
 - Reportes avanzados.
-- Mejoras de concurrencia.
 
 ---
 

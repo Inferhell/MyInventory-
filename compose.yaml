@@ -1,0 +1,51 @@
+name: myinventory
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: myinventory
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD, usa iniciar.bat o iniciar.sh}
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  backend:
+    build: .
+    environment:
+      DB_URL: jdbc:mysql://db:3306/myinventory?useSSL=false&allowPublicKeyRetrieval=true
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      JPA_DDL_AUTO: validate
+      JPA_SHOW_SQL: "false"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SUPERVISOR_PASSWORD: ${SUPERVISOR_PASSWORD:-}
+      EMPLOYEE_PASSWORD: ${EMPLOYEE_PASSWORD:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./myinventory-frontend
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      - backend
+    healthcheck:
+      # Solo responde bien cuando el backend ya arrancó
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/v3/api-docs"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+volumes:
+  db-data:
